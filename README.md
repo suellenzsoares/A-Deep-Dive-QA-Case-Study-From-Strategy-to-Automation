@@ -273,6 +273,7 @@ class PaymentPage:
         # ...
 ```
 **Environment Variables File (`.env`)**
+```env
 #
 BASE_URL=https://practicesoftwaretesting.com/
 USER_EMAIL=customer2@practicesoftwaretesting.com
@@ -281,9 +282,12 @@ CARD_NUMBER=0000-0000-0000-0000
 CARD_EXPIRY=10/2028
 CARD_CVV=123
 CARD_NAME=Jack Howe
+```
 
 **Continuous Integration File (ci.yml)**
+```yaml
 #
+
 name: Playwright Python Tests
 
 on:
@@ -319,7 +323,8 @@ jobs:
     
     # ... (Dependency installation and test execution steps)
 
-``
+```
+
 ## 7. Final Test Report and Recommendation
 
 ### Summary of Tests Executed
