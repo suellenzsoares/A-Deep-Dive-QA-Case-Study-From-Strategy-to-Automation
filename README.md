@@ -186,7 +186,7 @@ pm.test("Validate list the product by name", function(){
 pm.test("Status code is 201 OK", function () {
     pm.response.to.have.status(201);
 });
-
+```
 ## 6. Scenario Automation (Playwright + Python)
 
 Scenario 01 (Product Purchase Flow) was selected for automation.
@@ -234,3 +234,4 @@ def test_purchase_products(playwright: Playwright) -> None:
     login_page.login_flow(USER_EMAIL, USER_PASSWORD)
     
     # ... (rest of the test flow)
+```
