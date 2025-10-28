@@ -170,3 +170,193 @@ pm.test("Validate list the product by name", function(){
         console.warn("Json not validated because the expected status code failed.");
     }
 });
+
+POST /carts (Add product to cart)
+Purpose: To validate adding a product to the cart via API.
+
+Execution: The request included the productId in the JSON request body.
+
+Observations: It was noted that this endpoint does not require an Authorization header (Bearer Token), likely using session management.
+
+Validation: The Postman test focused on the most critical assertion: verifying the 201 Created status code, which confirms successful item addition on the server-side.
+
+(Postman Test Image Description - POST) The image shows a POST request to {{baseURL}}/carts with a JSON body {"id": "{{productId}}"}. The test results at the bottom show "PASSED" for "Status code is 201 OK", and the server response is "201 Created".
+
+Test Script (Postman):
+// Test script used to validate the POST response
+pm.test("Status code is 201 OK", function () {
+    pm.response.to.have.status(201);
+});
+
+6. Scenario Automation (Playwright + Python)
+Scenario 01 (Product Purchase Flow) was selected for automation.
+
+Rationale: This E2E scenario was selected because it covers a critical user journey involving multiple components (Login, Search, Details, Cart, Checkout). Automating it demonstrates the ability to handle various UI interactions, waits, assertions, and code structuring (Page Objects).
+
+Tool: Playwright with Python.
+
+Project Structure and Code Snippets
+Below are the key files from the automation project:
+
+Test File (purchase_products.py)
+
+#
+import os
+def test_purchase_products(playwright: Playwright) -> None:
+    """
+    Tests the complete product purchase flow in the TollShopApp application.
+    """
+    # Configure the browser
+    browser = playwright.chromium.launch() # add headless=False for visualization
+    # Create a new context
+    context = browser.new_context()
+    # Create a new page
+    page = context.new_page()
+    
+    # Instantiate Page Object classes
+    login_page = LoginPage(page)
+    menu_page = MenuPage(page)
+    side_menu_page = SideMenuPage(page)
+    searched_products_page = SearchedProductsPage(page)
+    product_page = ProductPage(page)
+    cart_page = CartPage(page)
+    address_page = AddressPage(page)
+    payment_page = PaymentPage(page)
+    
+    # Define the product
+    product = "Thor Hammer"
+    
+    # Navigate to the base URL
+    page.goto(BASE_URL)
+    
+    # Login flow
+    menu_page.click_sign_in()
+    login_page.login_flow(USER_EMAIL, USER_PASSWORD)
+    
+    # ... (rest of the test flow)
+
+Page Object (payment_page.py)
+#
+class PaymentPage:
+    def __init__(self, page):
+        self.page = page
+
+    def select_payment_method(self, method):
+        self.page.locator("[data-test=\"payment-method\"]").select_option(method)
+
+    def fill_credit_card_number(self, number):
+        self.page.locator("[data-test=\"credit_card_number\"]").fill(number)
+
+    def fill_expiration_date(self, date):
+        self.page.locator("[data-test=\"expiration_date\"]").fill(date)
+
+    def fill_cvv(self, cvv):
+        self.page.locator("[data-test=\"cvv\"]").fill(cvv)
+
+    def fill_card_holder_name(self, name):
+        self.page.locator("[data-test=\"card_holder_name\"]").fill(name)
+
+    def click_finish_button(self):
+        self.page.locator("[data-test=\"finish\"]").click()
+
+    def fill_complete_payment_data(self, method, number, date, cvv, name):
+        self.select_payment_method(method)
+        self.fill_credit_card_number(number)
+        self.fill_expiration_date(date)
+        self.fill_cvv(cvv)
+        self.fill_card_holder_name(name)
+        self.click_finish_button()
+
+    def get_payment_success_message(self):
+        # ...
+Environment Variables File (.env)
+#
+BASE_URL=[https://practicesoftwaretesting.com/](https://practicesoftwaretesting.com/)
+USER_EMAIL=customer2@practicesoftwaretesting.com
+USER_PASSWORD=welcome01
+CARD_NUMBER=0000-0000-0000-0000
+CARD_EXPIRY=10/2028
+CARD_CVV=123
+CARD_NAME=Jack Howe
+
+Continuous Integration File (ci.yml)
+#
+name: Playwright Python Tests
+
+on:
+  push:
+    branches: [ dev, main ]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      BASE_URL: [https://practicesoftwaretesting.com/](https://practicesoftwaretesting.com/)
+      USER_EMAIL: customer@practicesoftwaretesting.com
+      USER_PASSWORD: welcome01
+      CARD_NUMBER: 0000-0000-0000-0000
+      CARD_EXPIRY: 10/2028
+      CARD_CVV: 123
+      CARD_NAME: Jack Howe
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+    
+    # ... (Dependency installation and test execution steps)
+7. Final Test Report and Recommendation
+Summary of Tests Executed
+Five key E2E scenarios were manually executed to simulate real user interactions, covering usability, security, negative scenarios, edge cases, and the happy path. Additionally, API-level validation was performed for backend actions (Search, Add to Cart) using Postman, and E2E automation of the main purchase flow was implemented using Playwright.
+
+The manual tests focused on:
+
+The primary "happy path" purchase.
+
+Negative testing of the search functionality.
+
+Basic security testing against script injection.
+
+Functional testing of filtering capabilities.
+
+Edge-case testing for cart manipulation.
+
+While the simplest purchase flow and security checks passed, critical issues were identified during cart manipulation and product filtering tests.
+
+Key Risks Found (Critical Bugs)
+BUG-01 (Cart - Quantity Limitation): The system incorrectly prevents users from adding more than one unit of certain items (e.g., "Thor Hammer").
+
+Risk: Prevents users from purchasing desired quantities, leading to lost sales.
+
+BUG-02 (Cart - Add Item Error): The system erroneously blocks the addition of some valid products (e.g., "Claw Hammer"), displaying an "invalid product" message.
+
+Risk: Directly blocks purchases, creating a poor user experience.
+
+BUG-03 (UI Failure - Cart Disappears): After encountering the "invalid product" error (BUG-02), the shopping cart icon completely disappears from the site header, blocking further interaction.
+
+Risk: Critical usability failure that breaks the core shopping flow.
+
+BUG-04 (Filtering Failure): Applying specific valid filters (e.g., "Grinder" subcategory) results in an empty product list, incorrectly hiding available products.
+
+**Risk:**Hinders product discovery.
+
+Recommendation: No-Go for Production
+Justification: The "No-Go" recommendation is based on the severity and direct business impact of the identified bugs (BUG-01 to BUG-04). These issues critically affect core e-commerce functionalities:
+
+Users are prevented from adding desired products or quantities.
+
+A critical UI element (the cart icon) disappears after an error.
+
+Product discovery via filtering is unreliable.
+
+While the absolute simplest purchase path (one item) may function, common and expected user behaviors (buying multiple items, using filters) are severely impaired or blocked. Releasing the software in this state would result in a poor customer experience and direct loss of revenue.
