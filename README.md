@@ -319,8 +319,7 @@ jobs:
     
     # ... (Dependency installation and test execution steps)
 
-```
-
+``
 ## 7. Final Test Report and Recommendation
 
 ### Summary of Tests Executed
