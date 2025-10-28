@@ -235,3 +235,86 @@ def test_purchase_products(playwright: Playwright) -> None:
     
     # ... (rest of the test flow)
 ```
+
+**Page Object (`payment_page.py`)**
+```python
+#
+class PaymentPage:
+    def __init__(self, page):
+        self.page = page
+
+    def select_payment_method(self, method):
+        self.page.locator("[data-test=\"payment-method\"]").select_option(method)
+
+    def fill_credit_card_number(self, number):
+        self.page.locator("[data-test=\"credit_card_number\"]").fill(number)
+
+    def fill_expiration_date(self, date):
+        self.page.locator("[data-test=\"expiration_date\"]").fill(date)
+
+    def fill_cvv(self, cvv):
+        self.page.locator("[data-test=\"cvv\"]").fill(cvv)
+
+    def fill_card_holder_name(self, name):
+        self.page.locator("[data-test=\"card_holder_name\"]").fill(name)
+
+    def click_finish_button(self):
+        self.page.locator("[data-test=\"finish\"]").click()
+
+    def fill_complete_payment_data(self, method, number, date, cvv, name):
+        self.select_payment_method(method)
+        self.fill_credit_card_number(number)
+        self.fill_expiration_date(date)
+        self.fill_cvv(cvv)
+        self.fill_card_holder_name(name)
+        self.click_finish_button()
+
+    def get_payment_success_message(self):
+        # ...
+
+**Environment Variables File (`.env`)**
+#
+BASE_URL=https://practicesoftwaretesting.com/
+USER_EMAIL=customer2@practicesoftwaretesting.com
+USER_PASSWORD=welcome01
+CARD_NUMBER=0000-0000-0000-0000
+CARD_EXPIRY=10/2028
+CARD_CVV=123
+CARD_NAME=Jack Howe
+
+**Continuous Integration File (ci.yml)**
+#
+name: Playwright Python Tests
+
+on:
+  push:
+    branches: [ dev, main ]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      BASE_URL: https://practicesoftwaretesting.com/
+      USER_EMAIL: customer@practicesoftwaretesting.com
+      USER_PASSWORD: welcome01
+      CARD_NUMBER: 0000-0000-0000-0000
+      CARD_EXPIRY: 10/2028
+      CARD_CVV: 123
+      CARD_NAME: Jack Howe
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+    
+    # ... (Dependency installation and test execution steps)
